@@ -25,6 +25,7 @@
 #include <arpa/inet.h>
 #include <ifaddrs.h>
 #include <net/if.h>
+#include "crash_log.h"
 
 // ---------------------------------------------------------------- reading textures from a tank (.dsres) archive
 static NSData *tank_read(NSString *tankPath, NSString *want)
@@ -167,7 +168,7 @@ static NSImage *ready(NSImage *img, CGFloat maxw)
  * for Quit and Play. The Game row is two cards (the game, the Test Lab); each group of settings is a tile (Display,
  * Graphics, Audio, Online, Updates) that opens as a panel over the window, with Back where Quit was. */
 @interface DSSection : NSObject
-@property NSString *title; @property NSArray<DSRow *> *rows;
+@property NSString *title; @property NSArray<DSRow *> *rows; @property NSString *caption;   /* (caption: a paragraph under the rows) */
 @property (copy) void (^activate)(void); @property (copy) NSString *(^summary)(void);
 @end
 @implementation DSSection @end
@@ -687,6 +688,10 @@ static int frames_drawn;   /* (DS_LAUNCHER_TIMING: frames a second, in the windo
             draw_text(ch[@"note"] ?: @"", book(12, YES), dim(), NSMakeRect(NSMaxX(r) - 360, r.origin.y + 38, 360, 18), NSTextAlignmentCenter, nil);
             if (k + 1 < (NSInteger)self.rows.count) { [rgb(0.55, 0.38, 0.2, 0.35) setFill]; NSRectFillUsingOperation(NSMakeRect(r.origin.x, NSMaxY(r) + 3, r.size.width, 1), NSCompositingOperationSourceOver); }
         }
+        NSString *cap = self.sections[self.open].caption;
+        if (cap.length && self.rows.count) { NSRect last = [self rowRect:(NSInteger)self.rows.count - 1];
+            [cap drawWithRect:NSMakeRect(last.origin.x, NSMaxY(last) + 22, last.size.width, 120) options:NSStringDrawingUsesLineFragmentOrigin
+                   attributes:@{NSFontAttributeName: book(14, NO), NSForegroundColorAttributeName: parchment()}]; }
     }
     [self drawButton:self.quitRect title:top ? @"QUIT" : @"BACK" code:top ? HIT_QUIT : HIT_BACK primary:NO];
     NSString *hint = self.note.length ? self.note : !top ? @"Left and right change a row  ·  up and down move  ·  Esc goes back"
@@ -1104,8 +1109,11 @@ int ds_launcher_run(const char *game_dir, const char *data_dir)
     graphics.title = @"Graphics"; graphics.rows = @[shad, gsh, flt, det];
     onlineSec.title = @"Online"; onlineSec.summary = ^NSString * { NSDictionary *c = online.choices[online.index]; return [NSString stringWithFormat:@"%@ · LAN games need no key", c[@"label"]]; };
     updSec.title = @"Updates"; updSec.summary = ^NSString * { NSDictionary *c = upd.choices[upd.index]; return [c[@"note"] length] ? [NSString stringWithFormat:@"%@ · %@", c[@"label"], c[@"note"]] : c[@"label"]; };
+    DSRow *crashRow = [DSRow new]; crashRow.title = @"Crash Log"; crashRow.choices = crashlog_choices(); crashRow.index = crashlog_pref_on(saved) ? 0 : 1;
+    DSSection *crashSec = [DSSection new]; crashSec.title = @"Crash Log"; crashSec.rows = @[crashRow]; crashSec.caption = CRASHLOG_CAPTION;
+    crashSec.summary = ^NSString * { return crashRow.index ? @"Off · No log is kept" : @"On · Nothing personal; sent only if you choose"; };
     DSLaunchView *v = [[DSLaunchView alloc] initWithFrame:NSMakeRect(0, 0, 980, 660)];
-    v.top = @[mode]; v.sections = @[display, graphics, audio, onlineSec, updSec]; v.open = -1; v.hover = v.pressed = HIT_NONE;
+    v.top = @[mode]; v.sections = @[display, graphics, audio, onlineSec, updSec, crashSec]; v.open = -1; v.hover = v.pressed = HIT_NONE;
     v.onSaves = ^{   /* the game's own saves folder (made if the game hasn't yet) */
         NSString *sv = [data stringByAppendingPathComponent:@"drive_c/Users/player/Documents/My Games/Dungeon Siege 2/Save"];
         [NSFileManager.defaultManager createDirectoryAtPath:sv withIntermediateDirectories:YES attributes:nil error:nil];
@@ -1297,7 +1305,7 @@ int ds_launcher_run(const char *game_dir, const char *data_dir)
     NSString *rv = res.choices[res.index][@"value"], *fv = fps.choices[fps.index][@"value"];
     NSString *dv = dist.choices[dist.index][@"value"];
     NSString *nv = notch.choices[notch.index][@"value"], *uv = ui.choices[ui.index][@"value"];
-    [@{@"resolution": rv, @"viewDistance": dv, @"frameRate": fv, @"notch": nv, @"interfaceSize": uv} writeToFile:plistPath atomically:YES];
+    [@{@"resolution": rv, @"viewDistance": dv, @"frameRate": fv, @"notch": nv, @"interfaceSize": uv, CRASHLOG_KEY: crashRow.choices[crashRow.index][@"value"]} writeToFile:plistPath atomically:YES];
     prefsSave();
     apply(rv, dv, fv); apply_notch(nv); apply_ui(rv, uv);
     return result;
