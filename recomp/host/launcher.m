@@ -6,8 +6,9 @@
 // player's own copy and, with --store, Steam's; what is missing of Steam's is fetched here into <data>/art):
 //   scene-<n>.jpg      frames of the game's cutscenes (its Bink movies, decoded with ffmpeg): the backdrop's slides
 //   portrait.jpg       a frame for the portrait; card-game.jpg, card-lab.jpg the Game cards' pictures
-//   store-portrait.jpg Steam's library capsule (the portrait), store-hero.jpg its key art (a slide that pans; banner.jpg
-//                      from install.sh is the same), store-shot-<n>.jpg its screenshots (slides)
+//   store-hero-2x.jpg  Steam's key art at 3840x1240 (a slide that pans, and the portrait, its heroes; store-hero.jpg and
+//                      banner.jpg, the same at 1920x620 from earlier installs, stand in), store-portrait.jpg its library
+//                      capsule (600x900: the portrait without the key art), store-shot-<n>.jpg its screenshots (slides)
 // The logo, the red backdrop and the wooden bars are read at launch from the player's own Resources/Objects.ds2res.
 // Nothing from the game is stored in this project; without any of it the window falls back to plain colours.
 // Development: DS_LAUNCHER_SHOT=<png> renders the window (twice its size) and returns (DS_LAUNCHER_PAGE=<n> a group
@@ -1192,14 +1193,16 @@ int ds_launcher_run(const char *game_dir, const char *data_dir)
         for (int k = 1; k <= 16; k++) { NSImage *i = ready(pic([NSString stringWithFormat:@"scene-%d.jpg", k]), 1600); if (i) [sc addObject:i]; }
         for (int k = 1; k <= 6; k++) { NSImage *i = ready(pic([NSString stringWithFormat:@"store-shot-%d.jpg", k]), 1600); if (i) [shots addObject:i]; }
         for (NSUInteger k = 0; k < shots.count; k++) [sc insertObject:shots[k] atIndex:MIN(sc.count, 1 + 4 * k)];   /* one among every few frames */
-        NSImage *hero = pic(@"store-hero.jpg") ?: pic(@"banner.jpg");
-        if (hero) [sc insertObject:ready(hero, 2400) atIndex:MIN(sc.count, (NSUInteger)2)];
+        NSImage *hero2x = pic(@"store-hero-2x.jpg"), *hero = hero2x ?: pic(@"store-hero.jpg") ?: pic(@"banner.jpg");
+        NSImage *heroR = ready(hero, 3840);
+        if (heroR) [sc insertObject:heroR atIndex:MIN(sc.count, (NSUInteger)2)];
         if (!sc.count && wv.stone) [sc addObject:wv.stone];             /* offline, nothing made: the main menu's own backdrop */
         wv.scenes = sc; wv.banner = hero;
         NSImage *cap = pic(@"store-portrait.jpg"), *fr = pic(@"portrait.jpg");
-        if (cap) { wv.portrait = ready(cap, 900); wv.portraitFx = 0.5; wv.portraitFy = 0.0; wv.portraitZ = 1.45; }   /* (the capsule's logo below the frame) */
+        if (hero2x) { wv.portrait = heroR; wv.portraitFx = 0.86; wv.portraitFy = 0.0; wv.portraitZ = 1.15; }   /* the heroes, sharp (the capsule is 600x900) */
+        else if (cap) { wv.portrait = ready(cap, 900); wv.portraitFx = 0.5; wv.portraitFy = 0.0; wv.portraitZ = 1.45; }   /* (the capsule's logo below the frame) */
         else if (fr) { wv.portrait = ready(fr, 900); wv.portraitFx = 0.5; wv.portraitFy = 0.4; wv.portraitZ = 1.0; }
-        else if (hero) { wv.portrait = ready(hero, 2400); wv.portraitFx = 0.70; wv.portraitFy = 0.3; wv.portraitZ = 1.0; }   /* the heroes, on the key art's right */
+        else if (hero) { wv.portrait = heroR; wv.portraitFx = 0.70; wv.portraitFy = 0.3; wv.portraitZ = 1.0; }   /* the heroes, on the key art's right */
         else wv.portrait = nil;
         NSImage *cg = ready(pic(@"card-game.jpg"), 800) ?: sc.firstObject, *cl = ready(pic(@"card-lab.jpg"), 800) ?: (sc.count > 1 ? sc.lastObject : wv.stone);
         wv.cards = @[cg ?: (id)NSNull.null, cl ?: (id)NSNull.null];
@@ -1207,7 +1210,7 @@ int ds_launcher_run(const char *game_dir, const char *data_dir)
     };
     loadArt();
     /* Steam's art the folder lacks (the downloaded app, or an install made offline): fetched while the window shows */
-    NSDictionary *store = @{@"store-portrait.jpg": @"library_600x900_2x.jpg", @"store-hero.jpg": @"library_hero.jpg",
+    NSDictionary *store = @{@"store-portrait.jpg": @"library_600x900_2x.jpg", @"store-hero-2x.jpg": @"library_hero_2x.jpg",
                             @"store-shot-1.jpg": @"ss_d37862b6d7553247dd3f14316a08832db02eabc5.1920x1080.jpg",
                             @"store-shot-2.jpg": @"ss_789bca4294a6dd6b9ccdf7ba57bd89687ea244e4.1920x1080.jpg",
                             @"store-shot-3.jpg": @"ss_3b738ee0742be358783d35c01edc11bde9aa9212.1920x1080.jpg"};
@@ -1216,7 +1219,6 @@ int ds_launcher_run(const char *game_dir, const char *data_dir)
         __block BOOL got = NO;
         [store enumerateKeysAndObjectsUsingBlock:^(NSString *name, NSString *file, BOOL *stop) {
             for (NSString *d in artDirs) if ([NSFileManager.defaultManager fileExistsAtPath:[d stringByAppendingPathComponent:name]]) return;
-            if ([name isEqual:@"store-hero.jpg"] && pic(@"banner.jpg")) return;
             NSURL *u = [NSURL URLWithString:[@"https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/39200/" stringByAppendingString:file]];
             dispatch_semaphore_t done = dispatch_semaphore_create(0); __block NSData *got1 = nil;
             [[NSURLSession.sharedSession dataTaskWithRequest:[NSURLRequest requestWithURL:u cachePolicy:NSURLRequestUseProtocolCachePolicy timeoutInterval:20]

@@ -10,7 +10,7 @@ decoded with ffmpeg when it is installed), each without its letterbox and sharpe
     card-game.jpg     the Game card's picture; card-lab.jpg the Test Lab card's
 With --store (skipped when offline): Steam's art for the game (app 39200)
     store-portrait.jpg  the library capsule (the heroes, 600x900): the framed portrait
-    store-hero.jpg      the library hero (the key art, wide): a slide that pans
+    store-hero-2x.jpg   the library hero at 3840x1240 (the key art, wide): a slide that pans, and the portrait's heroes
     store-shot-<n>.jpg  the store page's screenshots: slides
     store-logo.png      the library logo
 A file that is there already is kept. Nothing from the game is stored in the project: this runs on the player's Mac
@@ -26,7 +26,7 @@ SCENES = [("a0_prologue_part1", 30.0), ("a0_tutorial_intro", 4 / 7), ("a1_valdis
 PORTRAIT = ("a2_elftown_destruction", 3 / 7)
 CARDS = {"card-game.jpg": ("a2_elftown_destruction", 2 / 7), "card-lab.jpg": ("a3_waterworks_flythrough_cap", 4 / 7)}
 STEAM = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/39200/"
-STORE = {"store-portrait.jpg": STEAM + "library_600x900_2x.jpg", "store-hero.jpg": STEAM + "library_hero.jpg",
+STORE = {"store-portrait.jpg": STEAM + "library_600x900_2x.jpg", "store-hero-2x.jpg": STEAM + "library_hero_2x.jpg",
          "store-logo.png": STEAM + "logo.png",
          "store-shot-1.jpg": STEAM + "ss_d37862b6d7553247dd3f14316a08832db02eabc5.1920x1080.jpg",
          "store-shot-2.jpg": STEAM + "ss_789bca4294a6dd6b9ccdf7ba57bd89687ea244e4.1920x1080.jpg",
