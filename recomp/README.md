@@ -50,6 +50,15 @@ recompiled original instead, `DS2_NATIVE_CHECK=1` runs both and reports any diff
 the lighting loop's time. `DSR_CAPLOG=1` prints the game's work per frame that the automatic frame cadence (120/60) is
 chosen from.
 
+The downloaded app: `recomp/setup/make_release.sh <game folder> <tag>` builds "Dungeon Siege II.app",
+`Dungeon-Siege-II.dmg` and `Dungeon-Siege-II.zip` in `~/ProjectBuilds/<clone's name>/release`. The app holds the runtime,
+the launch window, the recompiler scripts setup runs (`ship_tools.py`) and a toolkit (clang, lld, Python, Capstone:
+`make_toolkit.sh`); `setup.py` builds the game from the player's copy on their Mac, into `~/Games/Dungeon Siege II`, and
+again by itself when an update changes those scripts. `check_release.py` fails the release for game code or files, pictures,
+a binary that needs a newer macOS than 14.0, a file that names the Mac it was built on (its home folder, its account), or a
+part without its license text (`licenses.py`; the texts of the toolkit are in `setup/licenses/`). `setup/dev/dropin_test.sh`
+installs a built app in a scratch home folder and starts the game.
+
 ## Execution model
 
 - **Memory:** one 4 GB host region; guest address = offset. The image sits at its preferred base `0x400000`, so all
