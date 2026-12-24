@@ -1,5 +1,5 @@
 // The launcher's reading and writing of the game's prefs.gas (the graphics options it sets for the game).
-//   clang -fobjc-arc -framework AppKit -framework Metal -framework ImageIO -lz recomp/tests/launcher_prefs_test.m -o /tmp/launcher_prefs_test && /tmp/launcher_prefs_test
+//   clang -fobjc-arc -framework AppKit -framework Metal -framework ImageIO -framework QuartzCore -framework GameController -lz recomp/tests/launcher_prefs_test.m -o /tmp/launcher_prefs_test && /tmp/launcher_prefs_test
 #include "../host/launcher.m"
 #include <assert.h>
 
